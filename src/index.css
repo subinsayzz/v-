@@ -40,10 +40,11 @@
 }
 
 :root {
-  --primary-color: #1A1A1A;
+  --primary-color: #003366; /* Deep Ice Cream Blue */
   --secondary-color: #4A4A4A;
-  --accent-color: #B8860B;
-  --text-color: #1A1A1A;
+  --accent-color: #003366; /* Using the Deep Blue as the main accent/brand color */
+  --highlight-color: #FFB6C1; /* Ice Cream Pink for highlights */
+  --text-color: #2C3E50;
   --bg-color: #FAFAFA;
 
   /* Font Variables matching Gymrupt */
