@@ -1,32 +1,33 @@
-# ASPIRI Brand Launch Proposal
+# Ice Cream Brand Opportunity - Proposal Deck
 
-This proposal deck is built with React, Vite, Tailwind CSS, and Framer Motion.
-It follows the design language of the Gymrupt proposal but adapted for the ASPIRI jewelry brand with a Gold/Luxurious aesthetic.
+This interactive pitch deck is built with React, Vite, Tailwind CSS, and Framer Motion. 
+It is designed to present a factory utilization strategy, turning idle ice cream production capacity into a high-revenue brand.
 
-## Features
-- **Design**: Glassmorphic, dark premium theme with Gold accents.
-- **Content**: 90-Day Fractional CMO Engagement Pilot.
-- **Launch Ideas**: Includes "The Golden Circle", "Heirloom Stories", and "Virtual Atelier".
-- **Integration**: Showcases the "Gymrupt Growth Engine" (App) as the infrastructure for the launch.
+## Content Overview
+The deck outlines 3 key business models:
+1. **Flagship Store + Franchising**
+2. **Franchise-First (Social Brand)**
+3. **D2C "Internet Ice Cream" (QuickCommerce)**
+
+## Technology Stack
+- **Framework**: React + Vite
+- **Styling**: Tailwind CSS
+- **Animations**: Framer Motion
+- **Icons**: Lucide React
 
 ## How to Run
 
-1.  Navigate to the directory:
-    ```bash
-    cd aspiri-proposal
-    ```
-
-2.  Install dependencies (if not already installed):
+1.  **Install dependencies**:
     ```bash
     npm install
     ```
 
-3.  Start the development server:
+2.  **Start the development server**:
     ```bash
     npm run dev
     ```
 
-4.  Open the link in your browser (usually `http://localhost:5173`).
+3.  **Open the link**: `http://localhost:5173`
 
 ## Navigation
 - Use **Left/Right Arrow Keys** to navigate slides.
