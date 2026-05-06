@@ -1,490 +1,588 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronRight, ChevronLeft, ArrowRight, Check, X, Plus, Lock, Rocket, ShieldCheck, TrendingUp, Zap, Diamond, Layers, Crown, Sparkles, Smartphone, MessageCircle, Heart, Star, Bot, Store, CheckCircle2, Building2, ShoppingBag } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion as Motion } from 'framer-motion';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  MapPin,
+  Search,
+  Star,
+  X
+} from 'lucide-react';
 import { slides } from './slidesData';
 import './index.css';
+import './App.css';
 
-// --- ANIMATION VARIANTS ---
 const slideVariants = {
   enter: (direction) => ({
-    x: direction > 0 ? 1000 : -1000,
-    opacity: 0
+    opacity: 0,
+    rotateY: direction > 0 ? 42 : -42,
+    x: direction > 0 ? 46 : -46,
+    scale: 0.965,
+    transformOrigin: direction > 0 ? '0% 50%' : '100% 50%',
+    filter: 'brightness(0.82) saturate(0.92)'
   }),
   center: {
-    zIndex: 1,
+    opacity: 1,
+    rotateY: 0,
     x: 0,
-    opacity: 1
+    scale: 1,
+    filter: 'brightness(1) saturate(1)'
   },
   exit: (direction) => ({
-    zIndex: 0,
-    x: direction < 0 ? 1000 : -1000,
-    opacity: 0
+    opacity: 0,
+    rotateY: direction < 0 ? 42 : -42,
+    x: direction < 0 ? 46 : -46,
+    scale: 0.965,
+    transformOrigin: direction < 0 ? '0% 50%' : '100% 50%',
+    filter: 'brightness(0.82) saturate(0.92)'
   })
 };
 
-const contentVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: (custom) => ({
+const itemVariants = {
+  hidden: { opacity: 0, y: 16 },
+  visible: (index = 0) => ({
     opacity: 1,
     y: 0,
-    transition: { delay: custom * 0.1, duration: 0.5, ease: "easeOut" }
+    transition: { delay: 0.08 * index, duration: 0.45, ease: 'easeOut' }
   })
 };
 
-// --- LAYOUT COMPONENTS ---
-
-const Header = ({ title, subtitle, slideIndex, totalSlides }) => (
-  <div className="w-full flex justify-between items-start mb-6 md:mb-10 border-b border-gray-200 pb-4 md:pb-6">
-    <div>
-      <motion.h4
-        initial={{ opacity: 0, x: -20 }}
-        animate={{ opacity: 1, x: 0 }}
-        className="text-accent uppercase tracking-[0.2em] text-xs md:text-sm font-bold mb-2 font-body"
-      >
-        {subtitle}
-      </motion.h4>
-      <motion.h2
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="text-3xl md:text-5xl lg:text-6xl font-black text-primary leading-[0.9] font-heading uppercase"
-      >
-        {title}
-      </motion.h2>
-    </div>
-    <div className="text-right hidden md:block">
-      <div className="text-gray-300 font-black text-xl tracking-tighter font-heading">
-        OPPORTUNITY<span className="text-accent">.</span>
-      </div>
-      <div className="text-gray-400 text-xs font-mono mt-1">
-        {slideIndex + 1} / {totalSlides}
+function VoltLogo() {
+  return (
+    <div className="volt-logo" aria-label="VØLT">
+      <div className="volt-mark">Vø</div>
+      <div>
+        <div className="volt-word">VØLT</div>
+        <div className="volt-sub">by Gymrupt</div>
       </div>
     </div>
-  </div>
-);
+  );
+}
 
-const TitleSlide = ({ slide }) => (
-  <div className="flex flex-col items-center justify-center h-full text-center space-y-6 md:space-y-8 p-4">
-    <motion.div
-      initial={{ scale: 0.8, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      className="p-6 bg-accent/10 rounded-full mb-4 ring-1 ring-accent/30 text-accent"
-    >
-      {slide.icon ? <slide.icon size={64} /> : <Store size={64} />}
-    </motion.div>
+function DeckHeader({ slide, index, total }) {
+  return (
+    <header className="deck-header">
+      <VoltLogo />
+      <div className="deck-meta">
+        <span>{slide.eyebrow}</span>
+        <strong>{String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}</strong>
+      </div>
+    </header>
+  );
+}
 
-    <motion.h1
-      initial={{ y: 20, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      className="text-4xl md:text-7xl lg:text-8xl font-heading font-black text-primary leading-[0.9] uppercase tracking-tight"
-    >
-      {slide.title}
-    </motion.h1>
+function CoverSlide({ slide }) {
+  return (
+    <section className="slide slide-cover">
+      <img className="cover-image" src={slide.image} alt="" />
+      <div className="cover-shade" />
+      <Motion.div className="cover-content" initial="hidden" animate="visible">
+        <Motion.div custom={0} variants={itemVariants} className="cover-eyebrow">{slide.eyebrow}</Motion.div>
+        <Motion.h1 custom={1} variants={itemVariants}>{slide.title}</Motion.h1>
+        <Motion.p custom={2} variants={itemVariants} className="cover-tagline">{slide.subtitle}</Motion.p>
+        <Motion.div custom={3} variants={itemVariants} className="cover-note">Founding Partner Deck</Motion.div>
+      </Motion.div>
+    </section>
+  );
+}
 
-    <motion.h3
-      initial={{ y: 20, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ delay: 0.2 }}
-      className="text-lg md:text-2xl text-gray-600 font-body font-light tracking-widest uppercase"
-    >
-      {slide.subtitle}
-    </motion.h3>
+function StatementSlide({ slide }) {
+  return (
+    <section className="slide statement-slide">
+      <div className="problem-radar" aria-hidden="true">
+        <div className="radar-ring ring-one" />
+        <div className="radar-ring ring-two" />
+        <div className="radar-ring ring-three" />
+        <span>Price</span>
+        <span>Proximity</span>
+        <span>Average</span>
+      </div>
+      <div className="statement-copy">
+        <div className="eyebrow">{slide.eyebrow}</div>
+        <h1>{slide.title}</h1>
+        <p>{slide.subtitle}</p>
+        <blockquote>{slide.quote}</blockquote>
+      </div>
+      <div className="problem-grid">
+        {slide.points.map((point, index) => (
+          <Motion.div key={point.title} custom={index} variants={itemVariants} initial="hidden" animate="visible" className="problem-card">
+            <point.icon size={28} />
+            <h3>{point.title}</h3>
+            <p>{point.text}</p>
+          </Motion.div>
+        ))}
+      </div>
+    </section>
+  );
+}
 
-    <div className="h-px w-24 bg-accent my-8" />
-
-    <motion.p
-      initial={{ y: 20, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ delay: 0.3 }}
-      className="text-base md:text-xl max-w-2xl text-gray-500 font-body"
-    >
-      {slide.tagline}
-    </motion.p>
-  </div>
-);
-
-const ComparisonSlide = ({ slide }) => (
-  <div className="flex flex-col h-full">
-    {slide.mainIdea && (
-      <div className="text-xl md:text-2xl text-gray-500 mb-8 font-light text-center max-w-4xl mx-auto">{slide.mainIdea}</div>
-    )}
-
-    <div className="grid md:grid-cols-2 gap-6 md:gap-8 flex-1 overflow-visible">
-      {/* Left Column */}
-      <motion.div
-        initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }}
-        className="bg-gray-50 rounded-[32px] p-8 border border-gray-200 flex flex-col relative overflow-hidden group hover:bg-white hover:shadow-lg transition-all"
-      >
-        <div className="inline-block px-3 py-1 bg-gray-200 rounded-lg text-[10px] font-bold uppercase tracking-[0.2em] text-gray-600 mb-8 self-start">
-          {slide.col1Title}
+function ContrastSlide({ slide }) {
+  return (
+    <section className="slide contrast-slide">
+      <div className="truth-art" aria-hidden="true">
+        <span>Discounts</span>
+        <span>Tools</span>
+        <span>Campaigns</span>
+        <strong>System</strong>
+      </div>
+      <div className="slide-title-block">
+        <div className="eyebrow">{slide.eyebrow}</div>
+        <h1>{slide.title}</h1>
+      </div>
+      <div className="contrast-grid">
+        <div className="contrast-panel quiet">
+          <span>Current market</span>
+          <h2>{slide.leftTitle}</h2>
+          {slide.left.map((item) => <p key={item}>{item}</p>)}
         </div>
-        <ul className="space-y-4 flex-1 relative z-10">
-          {slide.col1.map((item, i) => (
-            <motion.li
-              key={i}
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: i * 0.1 }}
-              className="text-gray-500 text-lg font-medium flex items-start gap-4"
-            >
-              <div className="w-1.5 h-1.5 rounded-full bg-gray-400 mt-2.5 flex-shrink-0" />
-              <span className="leading-relaxed">{item}</span>
-            </motion.li>
+        <div className="contrast-panel strong">
+          <span>VØLT fixes</span>
+          <h2>{slide.rightTitle}</h2>
+          {slide.right.map((item) => <p key={item}>{item}</p>)}
+        </div>
+      </div>
+      <div className="large-note">{slide.footer}</div>
+    </section>
+  );
+}
+
+function SplitHeroSlide({ slide }) {
+  return (
+    <section className="slide split-hero-slide">
+      <div className="split-copy">
+        <div className="network-stamp" aria-hidden="true">Earned access</div>
+        <div className="eyebrow">{slide.eyebrow}</div>
+        <h1>{slide.title}</h1>
+        <p>{slide.body}</p>
+        <blockquote>{slide.quote}</blockquote>
+      </div>
+      <div className="split-photo">
+        <img src={slide.image} alt="" />
+        <div className="photo-caption">
+          <span>Quality-controlled</span>
+          <strong>Fitness ecosystem</strong>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function PillarsSlide({ slide }) {
+  return (
+    <section className="slide pillars-slide">
+      <div className="slide-title-block center">
+        <div className="eyebrow">{slide.eyebrow}</div>
+        <h1>{slide.title}</h1>
+      </div>
+      <div className="pillar-centerpiece" aria-hidden="true">
+        <div className="pillar-orbit" />
+        <div className="pillar-core">
+          <span>VØLT</span>
+          <strong>Standard</strong>
+        </div>
+      </div>
+      <div className="pillar-grid">
+        {slide.pillars.map((pillar, index) => (
+          <Motion.div key={pillar.title} custom={index} variants={itemVariants} initial="hidden" animate="visible" className="pillar">
+            <pillar.icon size={30} />
+            <h3>{pillar.title}</h3>
+            <p>{pillar.text}</p>
+          </Motion.div>
+        ))}
+      </div>
+      <div className="quote-strip">{slide.quote}</div>
+    </section>
+  );
+}
+
+function TiersSlide({ slide }) {
+  return (
+    <section className="slide tiers-slide">
+      <div className="tier-art" aria-hidden="true">
+        <div className="tier-art-line" />
+        <span>Listed</span>
+        <span>Verified</span>
+        <span>Certified</span>
+      </div>
+      <div className="slide-title-block center">
+        <div className="eyebrow">{slide.eyebrow}</div>
+        <h1>{slide.title}</h1>
+      </div>
+      <div className="tier-grid">
+        {slide.tiers.map((tier, index) => (
+          <Motion.article key={tier.name} custom={index} variants={itemVariants} initial="hidden" animate="visible" className="tier-card">
+            <div className="tier-top">
+              <tier.icon size={30} />
+              <span>Tier {index + 1}</span>
+            </div>
+            <h2>{tier.name}</h2>
+            <p className="tier-label">{tier.label}</p>
+            <div className="tier-section">
+              <h4>Requirements</h4>
+              {tier.requirements.map((item) => <p key={item}>{item}</p>)}
+            </div>
+            <div className="tier-section gold">
+              <h4>What you get</h4>
+              {tier.perks.map((item) => <p key={item}>{item}</p>)}
+            </div>
+          </Motion.article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function BenefitsSlide({ slide }) {
+  return (
+    <section className="slide benefits-slide">
+      <div className="benefit-backdrop" aria-hidden="true">
+        <span>Visibility</span>
+        <span>Retention</span>
+        <span>Positioning</span>
+        <span>Clarity</span>
+      </div>
+      <div className="slide-title-block">
+        <div className="eyebrow">{slide.eyebrow}</div>
+        <h1>{slide.title}</h1>
+      </div>
+      <div className="benefit-list">
+        {slide.benefits.map((benefit, index) => (
+          <Motion.div key={benefit.title} custom={index} variants={itemVariants} initial="hidden" animate="visible" className="benefit-row">
+            <div className="benefit-icon"><benefit.icon size={26} /></div>
+            <h3>{benefit.title}</h3>
+            <p>{benefit.text}</p>
+          </Motion.div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function EventSlide({ slide }) {
+  return (
+    <section className="slide event-slide">
+      <div className="community-art">
+        <img src={slide.image} alt="" />
+        <div className="community-gradient" />
+        <div className="community-score-card">
+          <span>Member Energy</span>
+          <strong>City-wide</strong>
+          <p>Gyms stop feeling like isolated rooms. They become teams people want to represent.</p>
+        </div>
+        <div className="community-ribbon">events / teams / stories / status</div>
+      </div>
+      <div className="event-copy">
+        <div className="eyebrow">{slide.eyebrow}</div>
+        <h1>{slide.title}</h1>
+        <p>{slide.body}</p>
+        <div className="community-events">
+          {slide.events.map((event, index) => (
+            <Motion.div key={event.title} custom={index} variants={itemVariants} initial="hidden" animate="visible" className="community-event-card">
+              <div className="event-date">{event.date}</div>
+              <div>
+                <span>{event.type}</span>
+                <h3>{event.title}</h3>
+                <p>{event.gym} · {event.city}</p>
+              </div>
+            </Motion.div>
           ))}
-        </ul>
-      </motion.div>
-
-      {/* Right Column */}
-      <motion.div
-        initial={{ x: 30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.2 }}
-        className="bg-white rounded-[32px] p-8 border border-accent/20 flex flex-col relative overflow-hidden group shadow-xl shadow-accent/5"
-      >
-        <div className="absolute top-0 right-0 p-32 bg-accent/5 blur-[100px] rounded-full pointer-events-none" />
-        <div className="inline-block px-3 py-1 bg-accent/10 rounded-lg text-[10px] font-bold uppercase tracking-[0.2em] text-accent mb-8 self-start">
-          {slide.col2Title}
         </div>
-        <ul className="space-y-4 relative z-10 flex-1">
-          {slide.col2.map((item, i) => (
-            <motion.li
-              key={i}
-              initial={{ opacity: 0, x: 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.2 + (i * 0.1) }}
-              className="text-primary text-xl font-medium flex items-start gap-4"
-            >
-              <div className="w-1.5 h-1.5 rounded-full bg-accent mt-2.5 flex-shrink-0" />
-              <span className="leading-relaxed">{item}</span>
-            </motion.li>
-          ))}
-        </ul>
-      </motion.div>
-    </div>
-
-    {slide.conclusion && (
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.5 }}
-        className="mt-8 text-center"
-      >
-        <div className="inline-block bg-white border border-gray-100 rounded-xl px-8 py-4 text-gray-600 text-base md:text-lg leading-relaxed shadow-lg">
-          {slide.conclusion}
-        </div>
-      </motion.div>
-    )}
-  </div>
-);
-
-const Columns3Slide = ({ slide }) => (
-  <div className="h-full flex flex-col justify-center">
-    {slide.mainIdea && <div className="text-xl text-gray-500 mb-8 text-center">{slide.mainIdea}</div>}
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 h-full items-stretch">
-      {slide.columns.map((col, i) => (
-        <motion.div
-          key={i}
-          custom={i}
-          variants={contentVariants}
-          initial="hidden"
-          animate="visible"
-          className="bg-white border border-gray-100 p-6 rounded-2xl flex flex-col hover:shadow-xl transition-all h-full"
-        >
-          <h3 className="text-xl font-bold text-accent mb-6 pb-2 border-b border-gray-100">{col.title}</h3>
-          <ul className="space-y-3 flex-1">
-            {col.points.map((p, j) => (
-              <li key={j} className="flex items-start gap-3 text-sm text-gray-600">
-                <span className="mt-1.5 w-1.5 h-1.5 bg-accent/30 rounded-full flex-shrink-0" />
-                {p}
-              </li>
-            ))}
-          </ul>
-        </motion.div>
-      ))}
-    </div>
-  </div>
-);
-
-const GridCardsSlide = ({ slide }) => (
-  <div className="h-full flex flex-col justify-center">
-    {slide.mainIdea && <div className="text-xl text-gray-500 mb-10 text-center">{slide.mainIdea}</div>}
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-      {slide.items.map((item, i) => (
-        <motion.div
-          key={i}
-          custom={i}
-          variants={contentVariants}
-          initial="hidden"
-          animate="visible"
-          className="bg-white border border-gray-100 p-8 rounded-2xl hover:shadow-lg hover:border-accent/30 transition-all group flex flex-col items-center text-center"
-        >
-          <div className="w-16 h-16 bg-accent/10 rounded-full flex items-center justify-center text-accent mb-6 group-hover:scale-110 transition-transform">
-            {item.icon ? <item.icon size={32} /> : <Zap size={32} />}
-          </div>
-          <h3 className="text-xl font-bold text-primary mb-3">{item.title}</h3>
-          <p className="text-gray-500 text-sm leading-relaxed">{item.desc}</p>
-        </motion.div>
-      ))}
-    </div>
-  </div>
-);
-
-const SplitTableSlide = ({ slide }) => (
-  <div className="h-full flex flex-col">
-    {slide.vision && (
-      <div className="text-lg text-gray-600 mb-8 text-center italic border-l-4 border-accent pl-4 bg-gray-50 py-2 rounded-r-lg max-w-4xl mx-auto">
-        "{slide.vision}"
-      </div>
-    )}
-    <div className="grid md:grid-cols-2 gap-8 flex-1">
-      {/* Left: Table */}
-      <motion.div
-        initial={{ opacity: 0, x: -20 }}
-        animate={{ opacity: 1, x: 0 }}
-        className="bg-white border border-gray-100 rounded-3xl p-8 shadow-sm flex flex-col justify-center"
-      >
-        <h4 className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-6">Investment & Returns</h4>
-        <div className="space-y-4">
-          {slide.tableData.map((row, i) => (
-            <div key={i} className="flex justify-between items-center py-3 border-b border-gray-50 last:border-0">
-              <span className="text-gray-600 font-medium">{row.label}</span>
-              <span className="text-primary font-bold text-lg">{row.value}</span>
+        <div className="stat-stack community-stats">
+          {slide.stats.map((stat) => (
+            <div key={stat.value}>
+              <strong>{stat.value}</strong>
+              <span>{stat.label}</span>
             </div>
           ))}
         </div>
-      </motion.div>
-
-      {/* Right: Benefits */}
-      <motion.div
-        initial={{ opacity: 0, x: 20 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ delay: 0.2 }}
-        className="bg-accent text-white rounded-3xl p-8 shadow-lg flex flex-col justify-center relative overflow-hidden"
-      >
-        <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
-        <h4 className="text-sm font-bold text-white/70 uppercase tracking-widest mb-6 relative z-10">{slide.rightContent.title}</h4>
-        <ul className="space-y-4 mb-8 relative z-10">
-          {slide.rightContent.points.map((p, i) => (
-            <li key={i} className="flex items-start gap-3 text-lg">
-              <CheckCircle2 className="mt-1 flex-shrink-0 text-highlight" size={20} />
-              <span>{p}</span>
-            </li>
-          ))}
-        </ul>
-        {slide.rightContent.callout && (
-          <div className="bg-white/10 p-4 rounded-xl text-sm font-medium border border-white/20 relative z-10">
-            {slide.rightContent.callout}
-          </div>
-        )}
-      </motion.div>
-    </div>
-  </div>
-);
-
-const TableSlide = ({ slide }) => (
-  <div className="h-full flex flex-col justify-center overflow-auto">
-    <motion.div
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      className="bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100"
-    >
-      <table className="w-full text-left border-collapse">
-        <thead>
-          <tr className="bg-accent text-white">
-            {slide.headers.map((h, i) => (
-              <th key={i} className="p-4 md:p-6 font-bold uppercase tracking-wider text-xs md:text-sm border-r border-white/10 last:border-0">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-gray-100">
-          {slide.rows.map((row, i) => (
-            <tr key={i} className="hover:bg-gray-50 transition-colors">
-              {row.map((cell, j) => (
-                <td key={j} className={`p-4 md:p-6 text-sm md:text-base ${j === 0 ? 'font-bold text-primary' : 'text-gray-600'}`}>
-                  {cell}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </motion.div>
-    {slide.footer && (
-      <div className="mt-8 text-center text-accent font-medium bg-accent/5 py-3 px-6 rounded-full self-center border border-accent/20">
-        {slide.footer}
       </div>
-    )}
-  </div>
-);
+    </section>
+  );
+}
 
-const WaterfallSlide = ({ slide }) => (
-  <div className="h-full flex flex-col items-center justify-center">
-    <div className="w-full max-w-2xl space-y-2">
-      {slide.steps.map((step, i) => (
-        <React.Fragment key={i}>
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.15 }}
-            className={`p-6 rounded-2xl border flex justify-between items-center relative z-10 ${step.highlight ? 'bg-accent text-white border-accent shadow-lg scale-105' : 'bg-white border-gray-200 text-gray-700'}`}
-          >
-            <span className={`font-medium ${step.highlight ? 'text-lg' : 'text-base'}`}>{step.label}</span>
-            <span className={`font-bold ${step.highlight ? 'text-2xl' : 'text-xl'}`}>{step.value}</span>
-          </motion.div>
-          {i < slide.steps.length - 1 && (
-            <motion.div
-              initial={{ height: 0 }}
-              animate={{ height: 24 }}
-              transition={{ delay: i * 0.15 + 0.1 }}
-              className="w-0.5 bg-gray-300 mx-auto"
-            />
-          )}
-        </React.Fragment>
-      ))}
+function ScoreRing({ score }) {
+  const circumference = 100;
+  return (
+    <div className="score-ring" style={{ '--score': `${circumference - score}` }}>
+      <svg viewBox="0 0 36 36">
+        <circle cx="18" cy="18" r="15.9" />
+        <circle cx="18" cy="18" r="15.9" />
+      </svg>
+      <span>{score}</span>
     </div>
-    {slide.note && (
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1 }}
-        className="mt-12 text-gray-500 text-sm font-mono bg-gray-100 px-4 py-2 rounded-lg"
-      >
-        {slide.note}
-      </motion.div>
-    )}
-  </div>
-);
+  );
+}
 
-const FinalCtaSlide = ({ slide }) => (
-  <div className="h-full flex flex-col items-center justify-center text-center">
-    <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="mb-8 p-8 bg-accent/10 rounded-full text-accent ring-1 ring-accent/30">
-      {slide.icon ? <slide.icon size={80} /> : <Check size={80} />}
-    </motion.div>
+function GymCard({ gym, onSelect }) {
+  const openListing = () => onSelect(gym);
 
-    <h2 className="text-5xl md:text-7xl font-black text-primary font-heading uppercase tracking-tight mb-6">{slide.title}</h2>
-
-    <div className="text-xl md:text-2xl text-gray-600 font-light mb-12 max-w-2xl leading-relaxed">
-      {slide.tagline}
-    </div>
-
-    <div className="flex flex-col gap-4 items-center mb-12">
-      {slide.points.map((p, i) => (
-        <motion.div
-          key={i}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 + (i * 0.1) }}
-          className="text-gray-500 font-mono text-sm tracking-widest uppercase flex items-center gap-2"
-        >
-          <CheckCircle2 size={16} className="text-accent" /> {p}
-        </motion.div>
-      ))}
-    </div>
-
-    <motion.button
-      whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.95 }}
-      className="px-12 py-5 bg-accent text-white font-black uppercase tracking-widest text-lg rounded-full shadow-lg hover:shadow-xl transition-all"
+  return (
+    <button
+      className={`gym-card-preview ${gym.tierKind || 'listed'}`}
+      onClick={openListing}
+      onMouseDown={openListing}
+      aria-label={`Open ${gym.name} listing preview`}
+      type="button"
     >
-      {slide.ctaText}
-    </motion.button>
-  </div>
-);
+      <div className="gym-image-wrap">
+        <img src={gym.image} alt={`${gym.name} gym interior`} />
+        {gym.tierKind !== 'listed' && <span className="gym-tier">{gym.tier}</span>}
+        <div className="gym-score-chip"><ScoreRing score={gym.score} /> <span>VØLT Standard</span></div>
+      </div>
+      <div className="gym-card-body">
+        <div className="gym-card-title-row">
+          <h3>{gym.name}</h3>
+          <span><Star size={14} fill="currentColor" />{gym.rating}</span>
+        </div>
+        <p><MapPin size={14} />{gym.city}</p>
+        {gym.tierKind === 'certified' && <div className="award-note">Accelerator cohort award preview</div>}
+        {gym.tierKind === 'verified' && <div className="verified-note">Verified operating systems and priority trust placement</div>}
+        <div className="tag-row">{gym.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
+        <div className="view-row">View gym listing <ArrowRight size={15} /></div>
+      </div>
+    </button>
+  );
+}
 
-// --- MAIN APP ---
+function GymDetail({ gym, onClose }) {
+  if (!gym) return null;
+
+  return (
+    <Motion.div className="detail-modal" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <Motion.div className="detail-sheet" initial={{ y: 40, scale: 0.98 }} animate={{ y: 0, scale: 1 }} exit={{ y: 30, scale: 0.98 }}>
+        <button className="modal-close" onClick={onClose} type="button" aria-label="Close gym detail"><X size={20} /></button>
+        <div className="detail-gallery">
+          {gym.gallery.map((image, index) => (
+            <img key={image} src={image} alt={`${gym.name} view ${index + 1}`} />
+          ))}
+        </div>
+        <div className="detail-content">
+          <div>
+            {gym.tierKind !== 'listed' && <div className={`detail-badge ${gym.tierKind || 'listed'}`}>{gym.tier}</div>}
+            <h2>{gym.name}</h2>
+            <div className="detail-meta">
+              <span><MapPin size={15} />{gym.city}</span>
+              <span><Star size={15} fill="currentColor" />{gym.rating} · {gym.reviews} reviews</span>
+            </div>
+            <p>{gym.about}</p>
+            {gym.tierKind === 'certified' && (
+              <div className="certified-disclaimer">
+                VØLT Certified is not publicly launched. This is a preview of the award badge for gyms that complete the VØLT Accelerator cohort and pass final review.
+              </div>
+            )}
+            <div className="detail-highlights">
+              {gym.highlights.map((item) => (
+                <div key={item}><CheckCircle2 size={17} />{item}</div>
+              ))}
+            </div>
+          </div>
+          <aside className="booking-preview">
+            <ScoreRing score={gym.score} />
+            <h3>{gym.score}/100</h3>
+            <span>VØLT Standard</span>
+            <button type="button">Get VØLT Pass Access</button>
+            <button type="button" className="secondary">Contact Gym Directly</button>
+          </aside>
+        </div>
+      </Motion.div>
+    </Motion.div>
+  );
+}
+
+function ListingsSlide({ slide }) {
+  const [selectedGym, setSelectedGym] = useState(null);
+
+  return (
+    <section className="slide listings-slide">
+      <div className="listing-browser">
+        <div className="listing-hero">
+          <div>
+            <div className="eyebrow">{slide.eyebrow}</div>
+            <h1>{slide.title}</h1>
+            <p>{slide.subtitle}</p>
+          </div>
+          <div className="search-pill">
+            <div>
+              <span>City</span>
+              <strong>Anywhere in India</strong>
+            </div>
+            <div>
+              <span>Training style</span>
+              <strong>All types</strong>
+            </div>
+            <button type="button" aria-label="Search"><Search size={18} /></button>
+          </div>
+        </div>
+        <div className="filter-row">
+          <span className="active">All states</span>
+          <span>VØLT Listed</span>
+          <span>VØLT Verified</span>
+          <span>Certified Preview</span>
+          <span>VØLT Pass Accepted</span>
+        </div>
+        <div className="listing-top">
+          <strong>{slide.listings.length} sample gyms</strong>
+          <span>Sort: VØLT Standard Score</span>
+        </div>
+        <div className="listing-grid">
+          {slide.listings.map((gym) => <GymCard key={gym.id} gym={gym} onSelect={setSelectedGym} />)}
+        </div>
+      </div>
+      <AnimatePresence>
+        {selectedGym && <GymDetail gym={selectedGym} onClose={() => setSelectedGym(null)} />}
+      </AnimatePresence>
+    </section>
+  );
+}
+
+function LaunchSlide({ slide }) {
+  return (
+    <section className="slide launch-slide">
+      <div className="launch-art">
+        <div className="launch-orbit orbit-one" />
+        <div className="launch-orbit orbit-two" />
+        <div className="launch-number">500</div>
+        <div className="launch-number-label">founding gyms</div>
+        <div className="launch-stamp">By invitation and evaluation</div>
+        <div className="city-constellation">
+          {slide.cities.map((city, index) => <span key={city} style={{ '--i': index }}>{city}</span>)}
+        </div>
+      </div>
+      <div className="launch-editorial">
+        <div className="eyebrow">{slide.eyebrow}</div>
+        <h1>{slide.title}</h1>
+        <p>{slide.subtitle}</p>
+        <div className="launch-path">
+          {slide.steps.map((step, index) => (
+            <Motion.div key={step.title} custom={index} variants={itemVariants} initial="hidden" animate="visible" className="launch-step">
+              <div className="launch-step-icon"><step.icon size={20} /></div>
+              <span>0{index + 1}</span>
+              <div>
+                <h3>{step.title}</h3>
+                <p>{step.text}</p>
+              </div>
+            </Motion.div>
+          ))}
+        </div>
+        <blockquote>{slide.quote}</blockquote>
+      </div>
+    </section>
+  );
+}
+
+function FinalSlide({ slide }) {
+  return (
+    <section className="slide final-slide">
+      <div className="final-art" aria-hidden="true">
+        <span>VØLT</span>
+      </div>
+      <div className="eyebrow">{slide.eyebrow}</div>
+      <h1>{slide.title}</h1>
+      <p>{slide.subtitle}</p>
+      <div className="final-points">
+        {slide.points.map((point) => <span key={point}><CheckCircle2 size={16} />{point}</span>)}
+      </div>
+      <blockquote>{slide.quote}</blockquote>
+      <button type="button">{slide.cta}</button>
+    </section>
+  );
+}
+
+function SlideRenderer({ slide }) {
+  switch (slide.type) {
+    case 'cover':
+      return <CoverSlide slide={slide} />;
+    case 'statement':
+      return <StatementSlide slide={slide} />;
+    case 'contrast':
+      return <ContrastSlide slide={slide} />;
+    case 'splitHero':
+      return <SplitHeroSlide slide={slide} />;
+    case 'pillars':
+      return <PillarsSlide slide={slide} />;
+    case 'tiers':
+      return <TiersSlide slide={slide} />;
+    case 'benefits':
+      return <BenefitsSlide slide={slide} />;
+    case 'event':
+      return <EventSlide slide={slide} />;
+    case 'listings':
+      return <ListingsSlide slide={slide} />;
+    case 'launch':
+      return <LaunchSlide slide={slide} />;
+    case 'final':
+      return <FinalSlide slide={slide} />;
+    default:
+      return null;
+  }
+}
 
 function App() {
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   const [direction, setDirection] = useState(0);
+  const currentSlide = slides[currentSlideIndex];
+  const progress = useMemo(() => ((currentSlideIndex + 1) / slides.length) * 100, [currentSlideIndex]);
 
-  const nextSlide = () => {
-    if (currentSlideIndex < slides.length - 1) {
-      setDirection(1);
-      setCurrentSlideIndex(prev => prev + 1);
-    }
-  };
-
-  const prevSlide = () => {
-    if (currentSlideIndex > 0) {
-      setDirection(-1);
-      setCurrentSlideIndex(prev => prev - 1);
-    }
-  };
-
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'ArrowRight') nextSlide();
-      if (e.key === 'ArrowLeft') prevSlide();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+  const goTo = useCallback((nextIndex) => {
+    if (nextIndex < 0 || nextIndex >= slides.length) return;
+    setDirection(nextIndex > currentSlideIndex ? 1 : -1);
+    setCurrentSlideIndex(nextIndex);
   }, [currentSlideIndex]);
 
-  const currentSlide = slides[currentSlideIndex];
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === 'ArrowRight') goTo(currentSlideIndex + 1);
+      if (event.key === 'ArrowLeft') goTo(currentSlideIndex - 1);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [currentSlideIndex, goTo]);
 
   return (
-    <div className="w-screen h-screen bg-bg text-gray-800 overflow-hidden relative selection:bg-accent selection:text-white">
-      {/* Background Ambience (Light/Clean) */}
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
-        <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] bg-accent/5 rounded-full blur-[150px]" />
-        <div className="absolute bottom-[-20%] right-[-10%] w-[50%] h-[50%] bg-pink-100/40 rounded-full blur-[150px]" />
-        <div className="absolute top-0 left-0 w-full h-full bg-white/50 backdrop-blur-[1px]" />
+    <main className="deck-shell">
+      <DeckHeader slide={currentSlide} index={currentSlideIndex} total={slides.length} />
+      <div className="progress-track"><div style={{ width: `${progress}%` }} /></div>
+
+      <AnimatePresence initial={false} mode="wait" custom={direction}>
+        <Motion.div
+          key={currentSlide.id}
+          custom={direction}
+          variants={slideVariants}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          transition={{
+            rotateY: { duration: 0.72, ease: [0.22, 1, 0.36, 1] },
+            x: { duration: 0.72, ease: [0.22, 1, 0.36, 1] },
+            scale: { duration: 0.72, ease: [0.22, 1, 0.36, 1] },
+            opacity: { duration: 0.28 },
+            filter: { duration: 0.48 }
+          }}
+          className="slide-stage page-turn"
+        >
+          <SlideRenderer slide={currentSlide} />
+        </Motion.div>
+      </AnimatePresence>
+
+      <nav className="deck-nav" aria-label="Slide navigation">
+        <button type="button" onClick={() => goTo(currentSlideIndex - 1)} disabled={currentSlideIndex === 0} aria-label="Previous slide">
+          <ChevronLeft size={22} />
+        </button>
+        <button type="button" onClick={() => goTo(currentSlideIndex + 1)} disabled={currentSlideIndex === slides.length - 1} aria-label="Next slide">
+          <ChevronRight size={22} />
+        </button>
+      </nav>
+
+      <div className="deck-hint">
+        <ArrowLeft size={14} />
+        <span>Use arrow keys</span>
+        <ArrowRight size={14} />
       </div>
-
-      <div className="relative z-10 w-full h-full flex flex-col p-4 md:p-8 lg:p-12 max-w-[1600px] mx-auto">
-        <Header
-          title={currentSlide.title}
-          subtitle={currentSlide.subtitle}
-          slideIndex={currentSlideIndex}
-          totalSlides={slides.length}
-        />
-
-        <div className="flex-1 w-full relative">
-          <AnimatePresence initial={false} custom={direction} mode="wait">
-            <motion.div
-              key={currentSlide.id}
-              custom={direction}
-              variants={slideVariants}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              transition={{
-                x: { type: "spring", stiffness: 300, damping: 30 },
-                opacity: { duration: 0.2 }
-              }}
-              className="absolute inset-0 w-full h-full"
-            >
-              {currentSlide.type === 'title' && <TitleSlide slide={currentSlide} />}
-              {currentSlide.type === 'comparison' && <ComparisonSlide slide={currentSlide} />}
-              {currentSlide.type === 'columns-3' && <Columns3Slide slide={currentSlide} />}
-              {currentSlide.type === 'grid-cards' && <GridCardsSlide slide={currentSlide} />}
-              {currentSlide.type === 'split-table' && <SplitTableSlide slide={currentSlide} />}
-              {currentSlide.type === 'table' && <TableSlide slide={currentSlide} />}
-              {currentSlide.type === 'waterfall' && <WaterfallSlide slide={currentSlide} />}
-              {currentSlide.type === 'final-cta' && <FinalCtaSlide slide={currentSlide} />}
-            </motion.div>
-          </AnimatePresence>
-        </div>
-
-        {/* Navigation Controls */}
-        <div className="absolute bottom-8 right-8 flex gap-4 z-50">
-          <button
-            onClick={prevSlide}
-            disabled={currentSlideIndex === 0}
-            className="p-3 rounded-full bg-white border border-gray-200 hover:bg-gray-50 shadow-sm disabled:opacity-30 disabled:cursor-not-allowed transition-all text-gray-700"
-          >
-            <ChevronLeft size={24} />
-          </button>
-          <button
-            onClick={nextSlide}
-            disabled={currentSlideIndex === slides.length - 1}
-            className="p-3 rounded-full bg-accent text-white hover:bg-accent/90 shadow-lg transition-all"
-          >
-            <ChevronRight size={24} />
-          </button>
-        </div>
-      </div>
-    </div>
+    </main>
   );
 }
 

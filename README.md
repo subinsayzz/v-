@@ -1,13 +1,10 @@
-# Ice Cream Brand Opportunity - Proposal Deck
+# VØLT - Proposal Deck
 
 This interactive pitch deck is built with React, Vite, Tailwind CSS, and Framer Motion. 
-It is designed to present a factory utilization strategy, turning idle ice cream production capacity into a high-revenue brand.
+It is designed to present VØLT, a quality-controlled network for fitness businesses.
 
 ## Content Overview
-The deck outlines 3 key business models:
-1. **Flagship Store + Franchising**
-2. **Franchise-First (Social Brand)**
-3. **D2C "Internet Ice Cream" (QuickCommerce)**
+The deck outlines the VØLT positioning, partner value, certification logic, community layer, and launch path.
 
 ## Technology Stack
 - **Framework**: React + Vite
